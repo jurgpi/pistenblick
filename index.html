@@ -6,6 +6,9 @@
 <title>Pistenblick · Laterns · Damüls · Sonnenkopf</title>
 <meta name="description" content="Inoffizielle Übersicht: Webcams, Wetter und Skimaps von Laterns, Damüls und Sonnenkopf.">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#0f1720">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Pistenblick">
 <style>
   :root {
     --bg: #0f1720;
@@ -183,7 +186,7 @@ const AREAS = [
     map: 'https://winter.intermaps.com/laterns'
   },
   {
-    id: 'damuels', name: 'Damüls', site: 'https://www.damuels.at/de/livecams.html',
+    id: 'damuels', name: 'Damüls · Mellau · Faschina', site: 'https://www.damuels.at/de/livecams.html',
     wx: { lat: 47.2803, lon: 9.8917, ele: 1825, label: 'Uga Berg 1.825 m' },
     cams: [
       { type: 'img', title: 'Uga Berg', alt: '1.825 m', src: 'https://webcams.damuels-mellau.at/Uga/uga.jpg',
@@ -196,7 +199,15 @@ const AREAS = [
       { type: 'img', title: 'Talstation Sunnegg', alt: '1.440 m', src: 'https://dm-walisgaden.webcam-livestream.at/' },
       { type: 'img', title: 'Hotel Alpenblume', alt: '1.403 m', src: 'https://www.foto-webcam.eu/webcam/damuels/current/1600.jpg',
         extra: { label: 'Archiv', href: 'https://www.foto-webcam.eu/webcam/damuels/' } },
-      { type: 'img', title: 'Feriendorf Walserland', alt: '1.340 m', src: 'http://walserland.wauld.at/livecam/walserland.jpg' }
+      { type: 'img', title: 'Feriendorf Walserland', alt: '1.340 m', src: 'https://walserland.wauld.at/livecam/walserland.jpg' },
+      { group: 'Mellau', type: 'img', title: 'Gipfelbahn Süd', alt: '1.924 m', src: 'https://bbm-gipfelsued.webcam-livestream.at/' },
+      { group: 'Mellau', type: 'img', title: 'Gipfelbahn Nord', alt: '1.924 m', src: 'https://bbm-gipfelnord.webcam-livestream.at/image.jpg' },
+      { group: 'Mellau', type: 'img', title: 'Bergstation Wildguntenbahn', alt: '1.704 m', src: 'https://bbm-wildgunten.webcam-livestream.at/wildgunten.jpg' },
+      { group: 'Faschina', type: 'img', title: 'Glatthornbahn', alt: '1.945 m', src: 'https://livecam.seilbahnenfaschina.konzett.info/cam4.jpg' },
+      { group: 'Faschina', type: 'img', title: 'Am Hahnenkopf', alt: '1.776 m', src: 'https://livecam.seilbahnenfaschina.konzett.info/cam1.jpg' },
+      { group: 'Faschina', type: 'img', title: 'Faschinapass', alt: '1.489 m', src: 'https://livecam.seilbahnenfaschina.konzett.info/cam2.jpg' },
+      { group: 'Faschina', type: 'img', title: 'Traumsicht Faschinajoch', alt: '1.470 m', src: 'https://webcam.faschinajoch.at/eigenewebcams/Traumsicht-Faschinajoch-Webcam.jpg' },
+      { group: 'Faschina', type: 'img', title: 'Fontanella, Panoramablick Schwendehof', alt: '1.250 m', src: 'https://content.meteobridge.com/cam/8cc834c5ae0e6603632bbf2a4a87bced/camplus.jpg' }
     ],
     map: 'https://winter.intermaps.com/damuels_mellau_faschina?lang=de&ctrlZoom=true&zoomCalculationMode=fit'
   },
@@ -213,6 +224,18 @@ const AREAS = [
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const bust = (url, t) => url + (url.includes('?') ? '&' : '?') + 't=' + t;
+
+// Bilder nach Ort gruppieren (Reihenfolge bleibt); nur Überschriften, wenn es mehr als einen Ort gibt
+function imgGroups(imgs) {
+  const groups = [];
+  imgs.forEach(c => {
+    const g = c.group || '';
+    const last = groups[groups.length - 1];
+    if (last && last[0] === g) last[1].push(c); else groups.push([g, [c]]);
+  });
+  if (groups.length > 1 && groups[0][0] === '') groups[0][0] = 'Damüls';
+  return groups.length > 1 ? groups : groups.map(([, l]) => ['', l]);
+}
 
 function render() {
   const t = Date.now();
@@ -240,7 +263,9 @@ function render() {
         </div>
         <div class="wx" id="wx-${a.id}" aria-live="polite"><div class="wx-msg">Wetter wird geladen …</div></div>
         ${live.length ? `<div class="grid wide">${live.map(card).join('')}</div>` : ''}
-        ${imgs.length ? `<div class="grid" ${live.length ? 'style="margin-top:var(--gap)"' : ''}>${imgs.map(card).join('')}</div>` : ''}
+        ${imgGroups(imgs, live.length).map(([g, list], gi) =>
+          (g ? `<h3>${esc(g)}</h3>` : '') +
+          `<div class="grid" ${!g && live.length ? 'style="margin-top:var(--gap)"' : ''}>${list.map(card).join('')}</div>`).join('')}
         <h3>Skimap</h3>
         <div class="card">
           <div class="map"><iframe src="${esc(a.map)}" title="Skimap ${esc(a.name)}" loading="lazy" allowfullscreen></iframe></div>
