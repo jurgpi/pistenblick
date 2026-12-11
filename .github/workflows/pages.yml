@@ -32,10 +32,22 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Letzten Prüfstand zwischen den Läufen aufheben (unabhängig von der Live-Seite)
+      - uses: actions/cache@v4
+        with:
+          path: .cache/status.json
+          key: cam-status-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cam-status-
+
       - name: Webcams prüfen
-        env:
-          STATUS_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/status.json
-        run: python scripts/check_cams.py
+        # github.event.repository fehlt bei schedule-Läufen, daher aus GITHUB_REPOSITORY
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          export STATUS_URL="https://${owner}.github.io/${repo}/status.json"
+          export PREV_FILE=.cache/status.json
+          python scripts/check_cams.py
+          mkdir -p .cache && cp status.json .cache/status.json
 
       - name: Seite zusammenstellen
         run: |

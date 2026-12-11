@@ -7,7 +7,8 @@ Pro Kamera:
 - Liefert der Server einen Last-Modified-Header, gilt dieser Zeitpunkt.
 - Sonst wird der Bildinhalt gehasht; ist er gleich wie beim letzten Lauf,
   bleibt der alte Zeitpunkt stehen (das Bild ist eingefroren).
-Der vorherige Stand wird von der veröffentlichten Seite geladen (STATUS_URL).
+Der vorherige Stand kommt aus dem Actions-Cache (PREV_FILE), ersatzweise von der
+veröffentlichten Seite (STATUS_URL).
 """
 import email.utils
 import hashlib
@@ -15,6 +16,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
@@ -45,15 +47,29 @@ def cam_urls():
 
 
 def previous_state():
+    """Letzter Stand: zuerst aus dem Actions-Cache (PREV_FILE), sonst von der Live-Seite.
+
+    Nur wenn es nachweislich noch keinen Stand gibt (Datei fehlt und Seite liefert 404),
+    wird leer begonnen. Jeder andere Fehler bricht ab, damit eingefrorene Kameras nicht
+    durch einen kurzen Ausfall wieder als frisch gelten.
+    """
+    path = os.environ.get("PREV_FILE")
+    if path and os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f).get("cams", {})
     url = os.environ.get("STATUS_URL")
     if not url:
         return {}
     try:
         _, body = get(url, timeout=15)
         return json.loads(body).get("cams", {})
-    except Exception as e:  # erster Lauf oder Seite noch ohne status.json
-        print(f"kein vorheriger Stand ({e})", file=sys.stderr)
-        return {}
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            print("noch kein vorheriger Stand (404), beginne neu", file=sys.stderr)
+            return {}
+        sys.exit(f"vorheriger Stand nicht ladbar ({e}), Abbruch ohne Veröffentlichung")
+    except Exception as e:
+        sys.exit(f"vorheriger Stand nicht ladbar ({e}), Abbruch ohne Veröffentlichung")
 
 
 def check(url, prev):

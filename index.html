@@ -122,9 +122,11 @@
   .wx-msg { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
   @media (max-width: 700px) { .wx { grid-template-columns: minmax(0, 1fr); } }
 
-  body:not(.show-stale) .card.stale,
-  body:not(.show-stale) .card:has(.media.failed),
-  body:not(.show-stale) .group:not(:has(.card:not(.stale))) { display: none; }
+  /* getrennte Regeln: ein ungültiger Selektor würde sonst die ganze Liste verwerfen */
+  .card.down { display: none; }
+  body:not(.show-stale) .card.stale { display: none; }
+  .group:not(:has(.card:not(.stale):not(.down))) { display: none; }
+  body.show-stale .group:has(.card.stale) { display: block; }
   .card.stale .media { opacity: .55; }
   .since { color: #ffb4a2 !important; }
   .stale-note {
@@ -200,17 +202,17 @@ const AREAS = [
     id: 'damuels', name: 'Damüls · Mellau · Faschina', site: 'https://www.damuels.at/de/livecams.html',
     wx: { lat: 47.2803, lon: 9.8917, ele: 1825, label: 'Uga Berg 1.825 m' },
     cams: [
-      { type: 'img', title: 'Uga Berg', alt: '1.825 m', src: 'https://webcams.damuels-mellau.at/Uga/uga.jpg',
+      { group: 'Damüls', type: 'img', title: 'Uga Berg', alt: '1.825 m', src: 'https://webcams.damuels-mellau.at/Uga/uga.jpg',
         extra: { label: '360° Panorama', href: 'https://damuels.it-wms.com/wmspanoviewer.php?lang=de' } },
-      { type: 'img', title: 'Hasenbühel', alt: '1.900 m', src: 'https://www.foto-webcam.eu/webcam/hasenbuehel/current/1920.jpg',
+      { group: 'Damüls', type: 'img', title: 'Hasenbühel', alt: '1.900 m', src: 'https://www.foto-webcam.eu/webcam/hasenbuehel/current/1920.jpg',
         extra: { label: 'Archiv', href: 'https://www.foto-webcam.eu/webcam/hasenbuehel/' } },
-      { type: 'img', title: 'Herte', alt: '1.573 m', src: 'https://webcams.damuels-mellau.at/webcam_damuels_herte/herte1.jpg' },
-      { type: 'img', title: 'Alpenstern Panoramahotel', alt: '1.610 m', src: 'https://webcam.hotel-alpenstern.at/' },
-      { type: 'img', title: 'Oberdamülser Bahn', alt: '1.458 m', src: 'https://dm-oberdamuels.webcam-livestream.at/' },
-      { type: 'img', title: 'Talstation Sunnegg', alt: '1.440 m', src: 'https://dm-walisgaden.webcam-livestream.at/' },
-      { type: 'img', title: 'Hotel Alpenblume', alt: '1.403 m', src: 'https://www.foto-webcam.eu/webcam/damuels/current/1600.jpg',
+      { group: 'Damüls', type: 'img', title: 'Herte', alt: '1.573 m', src: 'https://webcams.damuels-mellau.at/webcam_damuels_herte/herte1.jpg' },
+      { group: 'Damüls', type: 'img', title: 'Alpenstern Panoramahotel', alt: '1.610 m', src: 'https://webcam.hotel-alpenstern.at/' },
+      { group: 'Damüls', type: 'img', title: 'Oberdamülser Bahn', alt: '1.458 m', src: 'https://dm-oberdamuels.webcam-livestream.at/' },
+      { group: 'Damüls', type: 'img', title: 'Talstation Sunnegg', alt: '1.440 m', src: 'https://dm-walisgaden.webcam-livestream.at/' },
+      { group: 'Damüls', type: 'img', title: 'Hotel Alpenblume', alt: '1.403 m', src: 'https://www.foto-webcam.eu/webcam/damuels/current/1600.jpg',
         extra: { label: 'Archiv', href: 'https://www.foto-webcam.eu/webcam/damuels/' } },
-      { type: 'img', title: 'Feriendorf Walserland', alt: '1.340 m', src: 'https://walserland.wauld.at/livecam/walserland.jpg' },
+      { group: 'Damüls', type: 'img', title: 'Feriendorf Walserland', alt: '1.340 m', src: 'https://walserland.wauld.at/livecam/walserland.jpg' },
       { group: 'Mellau', type: 'img', title: 'Gipfelbahn Süd', alt: '1.924 m', src: 'https://bbm-gipfelsued.webcam-livestream.at/' },
       { group: 'Mellau', type: 'img', title: 'Gipfelbahn Nord', alt: '1.924 m', src: 'https://bbm-gipfelnord.webcam-livestream.at/image.jpg' },
       { group: 'Mellau', type: 'img', title: 'Bergstation Wildguntenbahn', alt: '1.704 m', src: 'https://bbm-wildgunten.webcam-livestream.at/wildgunten.jpg' },
@@ -244,7 +246,6 @@ function imgGroups(imgs) {
     const last = groups[groups.length - 1];
     if (last && last[0] === g) last[1].push(c); else groups.push([g, [c]]);
   });
-  if (groups.length > 1 && groups[0][0] === '') groups[0][0] = 'Damüls';
   return groups.length > 1 ? groups : groups.map(([, l]) => ['', l]);
 }
 
@@ -274,7 +275,7 @@ function render() {
         </div>
         <div class="wx" id="wx-${a.id}" aria-live="polite"><div class="wx-msg">Wetter wird geladen …</div></div>
         ${live.length ? `<div class="grid wide">${live.map(card).join('')}</div>` : ''}
-        ${imgGroups(imgs, live.length).map(([g, list], gi) =>
+        ${imgGroups(imgs).map(([g, list]) =>
           `<div class="group">` + (g ? `<h3>${esc(g)}</h3>` : '') +
           `<div class="grid" ${!g && live.length ? 'style="margin-top:var(--gap)"' : ''}>${list.map(card).join('')}</div></div>`).join('')}
         <p class="stale-note" id="stale-${a.id}" hidden></p>
@@ -290,8 +291,13 @@ function render() {
   }).join('');
 
   document.querySelectorAll('.media img').forEach(img => {
-    img.addEventListener('error', () => img.parentElement.classList.add('failed'));
-    img.addEventListener('load', () => img.parentElement.classList.remove('failed'));
+    const setDown = down => {
+      img.parentElement.classList.toggle('failed', down);
+      img.closest('.card').classList.toggle('down', down);
+      updateNotes();
+    };
+    img.addEventListener('error', () => setDown(true));
+    img.addEventListener('load', () => setDown(false));
     img.addEventListener('click', () => openLightbox(img));
   });
   stamp();
@@ -300,8 +306,7 @@ function render() {
 function refreshImages() {
   const t = Date.now();
   document.querySelectorAll('.media img').forEach(img => {
-    img.parentElement.classList.remove('failed');
-    img.src = bust(img.dataset.src, t);
+    img.src = bust(img.dataset.src, t);   // 'failed' entfernt erst der load-Handler
   });
   loadWeather();
   applyStatus();
@@ -319,7 +324,7 @@ const WMO = c =>
   c <= 77 ? ['❄', 'Schneefall'] :
   c <= 82 ? ['🌦', 'Regenschauer'] :
   c <= 86 ? ['🌨', 'Schneeschauer'] : ['⛈', 'Gewitter'];
-const fmt = n => Math.round(n).toLocaleString('de-AT');
+const fmt = n => (Math.round(n) || 0).toLocaleString('de-AT');   // || 0 verhindert "-0"
 const dayName = (iso, i) => i === 0 ? 'Heute' : i === 1 ? 'Morgen'
   : new Date(iso + 'T12:00').toLocaleDateString('de-AT', { weekday: 'short' });
 
@@ -385,35 +390,50 @@ async function applyStatus() {
     if (!r.ok) return;
     st = await r.json();
   } catch { return; }            // lokal ohne status.json: alles anzeigen
+  document.querySelectorAll('.media img').forEach(img => {
+    const s = st.cams && st.cams[img.dataset.src];
+    const card = img.closest('.card');
+    const stale = !!(s && s.changed && Date.now() - Date.parse(s.changed) > STALE_HOURS * 3600e3);
+    card.classList.toggle('stale', stale);
+    card.querySelector('.since')?.remove();
+    if (stale) {
+      card.dataset.since = ago(s.changed);
+      const sp = document.createElement('span');
+      sp.className = 'since';
+      sp.textContent = ' · kein neues Bild ' + ago(s.changed);
+      card.querySelector('.meta > div').append(sp);
+    } else delete card.dataset.since;
+  });
+  updateNotes();
+}
+
+// Hinweis je Skigebiet: eingefrorene und nicht ladbare Kameras
+function updateNotes() {
   AREAS.forEach(a => {
     const sec = document.getElementById(a.id);
     const note = document.getElementById('stale-' + a.id);
     if (!sec || !note) return;
-    const hidden = [];
+    const stale = [], failed = [];
     sec.querySelectorAll('.media img').forEach(img => {
-      const s = st.cams && st.cams[img.dataset.src];
       const card = img.closest('.card');
-      const stale = !!(s && s.changed && Date.now() - Date.parse(s.changed) > STALE_HOURS * 3600e3);
-      card.classList.toggle('stale', stale);
-      card.querySelector('.since')?.remove();
-      if (stale) {
-        const name = img.alt.replace('Webcam ', '');
-        hidden.push(`${name} (${ago(s.changed)})`);
-        const sp = document.createElement('span');
-        sp.className = 'since';
-        sp.textContent = ' · kein neues Bild ' + ago(s.changed);
-        card.querySelector('.meta > div').append(sp);
-      }
+      const name = img.alt.replace('Webcam ', '');
+      if (card.classList.contains('stale')) stale.push(`${name} (${card.dataset.since})`);
+      else if (img.parentElement.classList.contains('failed')) failed.push(name);
     });
-    note.hidden = !hidden.length;
-    if (hidden.length) {
-      note.innerHTML = '';
-      const t = document.createElement('span');
-      t.textContent = `Ausgeblendet, seit über ${STALE_HOURS} Std. kein neues Bild: ${hidden.join(', ')}.`;
+    note.hidden = !stale.length && !failed.length;
+    note.replaceChildren();
+    if (note.hidden) return;
+    const parts = [];
+    if (stale.length) parts.push(`seit über ${STALE_HOURS} Std. kein neues Bild: ${stale.join(', ')}`);
+    if (failed.length) parts.push(`derzeit nicht erreichbar: ${failed.join(', ')}`);
+    const t = document.createElement('span');
+    t.textContent = 'Ausgeblendet – ' + parts.join('; ') + '.';
+    note.append(t);
+    if (stale.length) {          // Eingefrorene lassen sich einblenden, nicht ladbare nicht
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'stale-toggle';
-      note.append(t, b);
+      note.append(b);
     }
   });
   syncToggle();
@@ -434,13 +454,17 @@ function stamp() {
 }
 
 // Tabs / Filter
-document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
-  const f = tab.dataset.filter;
-  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t === tab));
+function selectTab(f, setHash) {
+  const tab = document.querySelector(`.tab[data-filter="${CSS.escape(f)}"]`);
+  if (!tab) f = 'all';
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.filter === f));
   document.querySelectorAll('section[data-area]').forEach(s => { s.hidden = f !== 'all' && s.dataset.area !== f; });
-  history.replaceState(null, '', f === 'all' ? location.pathname : '#' + f);
+  if (setHash) history.pushState(null, '', f === 'all' ? location.pathname + location.search : '#' + f);
   window.scrollTo({ top: 0 });
-}));
+}
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => selectTab(tab.dataset.filter, true)));
+window.addEventListener('hashchange', () => selectTab(location.hash.slice(1) || 'all', false));
+window.addEventListener('popstate', () => selectTab(location.hash.slice(1) || 'all', false));
 
 // Lightbox
 const lb = document.getElementById('lightbox');
@@ -464,8 +488,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 render();
 loadWeather();
 applyStatus();
-const start = location.hash.slice(1);
-if (start) document.querySelector(`.tab[data-filter="${CSS.escape(start)}"]`)?.click();
+if (location.hash.length > 1) selectTab(location.hash.slice(1), false);
 </script>
 </body>
 </html>
