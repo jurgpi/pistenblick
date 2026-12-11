@@ -1,6 +1,6 @@
 """Prüft, wann jede Webcam zuletzt ein neues Bild geliefert hat, und schreibt status.json.
 
-Läuft in der GitHub Action (alle 30 Minuten). Die Kamera-Liste wird aus index.html gelesen
+Läuft in der GitHub Action (alle 15 Minuten). Die Kamera-Liste wird aus index.html gelesen
 (Einträge mit type: 'img'), damit es nur eine Quelle gibt.
 
 Pro Kamera:

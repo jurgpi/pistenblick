@@ -12,7 +12,7 @@ Responsiv für Desktop, Tablet und Handy.
 - Eingefrorene Webcams (seit über 24 Std. kein neues Bild) werden automatisch ausgeblendet
 
 ## Eingefrorene Webcams
-Die GitHub Action `.github/workflows/pages.yml` läuft alle 30 Minuten und bei jedem Push.
+Die GitHub Action `.github/workflows/pages.yml` läuft alle 15 Minuten und bei jedem Push.
 `scripts/check_cams.py` prüft dabei jede Webcam (Last-Modified-Header oder, falls keiner
 geliefert wird, Vergleich des Bildinhalts mit dem letzten Lauf) und schreibt `status.json`.
 Die Seite blendet Kameras aus, deren Bild älter als 24 Std. ist, und zeigt sie auf Wunsch

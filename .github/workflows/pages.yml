@@ -1,4 +1,4 @@
-# Veröffentlicht die Seite auf GitHub Pages und prüft dabei alle 30 Minuten,
+# Veröffentlicht die Seite auf GitHub Pages und prüft dabei alle 15 Minuten,
 # welche Webcams eingefroren sind (status.json).
 # Einmalig nötig: Settings → Pages → Source: "GitHub Actions".
 name: Pages
@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
