@@ -9,6 +9,16 @@ Responsiv für Desktop, Tablet und Handy.
 - 16 Webcam-Standbilder aus Damüls, Mellau und Faschina, alle 5 Minuten neu geladen, mit Vollbild-Ansicht
 - Wetter je Bergstation (aktuell + 4 Tage, inkl. Neuschnee) über [Open-Meteo](https://open-meteo.com/)
 - Interaktive Skimaps (Intermaps)
+- Eingefrorene Webcams (seit über 24 Std. kein neues Bild) werden automatisch ausgeblendet
+
+## Eingefrorene Webcams
+Die GitHub Action `.github/workflows/pages.yml` läuft alle 30 Minuten und bei jedem Push.
+`scripts/check_cams.py` prüft dabei jede Webcam (Last-Modified-Header oder, falls keiner
+geliefert wird, Vergleich des Bildinhalts mit dem letzten Lauf) und schreibt `status.json`.
+Die Seite blendet Kameras aus, deren Bild älter als 24 Std. ist, und zeigt sie auf Wunsch
+mit „Trotzdem anzeigen“ wieder an. Ohne `status.json` (z. B. lokal) wird alles angezeigt.
+
+Einmalig nötig: **Settings → Pages → Source: „GitHub Actions“**.
 
 ## Benutzen
 Einfach `index.html` im Browser öffnen, keine Abhängigkeiten, kein Build.

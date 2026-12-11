@@ -122,6 +122,17 @@
   .wx-msg { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
   @media (max-width: 700px) { .wx { grid-template-columns: minmax(0, 1fr); } }
 
+  body:not(.show-stale) .card.stale,
+  body:not(.show-stale) .card:has(.media.failed),
+  body:not(.show-stale) .group:not(:has(.card:not(.stale))) { display: none; }
+  .card.stale .media { opacity: .55; }
+  .since { color: #ffb4a2 !important; }
+  .stale-note {
+    margin: var(--gap) 0 0; color: var(--muted); font-size: .88rem;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+  }
+  .stale-note button { min-height: 36px; padding: 6px 12px; font-size: .85rem; }
+
   .lightbox {
     position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.92);
     display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px;
@@ -264,8 +275,9 @@ function render() {
         <div class="wx" id="wx-${a.id}" aria-live="polite"><div class="wx-msg">Wetter wird geladen …</div></div>
         ${live.length ? `<div class="grid wide">${live.map(card).join('')}</div>` : ''}
         ${imgGroups(imgs, live.length).map(([g, list], gi) =>
-          (g ? `<h3>${esc(g)}</h3>` : '') +
-          `<div class="grid" ${!g && live.length ? 'style="margin-top:var(--gap)"' : ''}>${list.map(card).join('')}</div>`).join('')}
+          `<div class="group">` + (g ? `<h3>${esc(g)}</h3>` : '') +
+          `<div class="grid" ${!g && live.length ? 'style="margin-top:var(--gap)"' : ''}>${list.map(card).join('')}</div></div>`).join('')}
+        <p class="stale-note" id="stale-${a.id}" hidden></p>
         <h3>Skimap</h3>
         <div class="card">
           <div class="map"><iframe src="${esc(a.map)}" title="Skimap ${esc(a.name)}" loading="lazy" allowfullscreen></iframe></div>
@@ -292,6 +304,7 @@ function refreshImages() {
     img.src = bust(img.dataset.src, t);
   });
   loadWeather();
+  applyStatus();
   stamp();
 }
 
@@ -358,6 +371,63 @@ function weatherHtml(a, w) {
     <div class="wx-days">${days}</div>`;
 }
 
+// Eingefrorene Kameras ausblenden (status.json kommt von der GitHub Action)
+const STALE_HOURS = 24;
+const ago = iso => {
+  const h = (Date.now() - Date.parse(iso)) / 3600e3;
+  return h < 48 ? `seit ${Math.round(h)} Std.` :
+    'seit ' + new Date(iso).toLocaleDateString('de-AT', { day: 'numeric', month: 'numeric' });
+};
+async function applyStatus() {
+  let st;
+  try {
+    const r = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    st = await r.json();
+  } catch { return; }            // lokal ohne status.json: alles anzeigen
+  AREAS.forEach(a => {
+    const sec = document.getElementById(a.id);
+    const note = document.getElementById('stale-' + a.id);
+    if (!sec || !note) return;
+    const hidden = [];
+    sec.querySelectorAll('.media img').forEach(img => {
+      const s = st.cams && st.cams[img.dataset.src];
+      const card = img.closest('.card');
+      const stale = !!(s && s.changed && Date.now() - Date.parse(s.changed) > STALE_HOURS * 3600e3);
+      card.classList.toggle('stale', stale);
+      card.querySelector('.since')?.remove();
+      if (stale) {
+        const name = img.alt.replace('Webcam ', '');
+        hidden.push(`${name} (${ago(s.changed)})`);
+        const sp = document.createElement('span');
+        sp.className = 'since';
+        sp.textContent = ' · kein neues Bild ' + ago(s.changed);
+        card.querySelector('.meta > div').append(sp);
+      }
+    });
+    note.hidden = !hidden.length;
+    if (hidden.length) {
+      note.innerHTML = '';
+      const t = document.createElement('span');
+      t.textContent = `Ausgeblendet, seit über ${STALE_HOURS} Std. kein neues Bild: ${hidden.join(', ')}.`;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'stale-toggle';
+      note.append(t, b);
+    }
+  });
+  syncToggle();
+}
+function syncToggle() {
+  const on = document.body.classList.contains('show-stale');
+  document.querySelectorAll('.stale-toggle').forEach(b => b.textContent = on ? 'Wieder ausblenden' : 'Trotzdem anzeigen');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.stale-toggle')) return;
+  document.body.classList.toggle('show-stale');
+  syncToggle();
+});
+
 function stamp() {
   document.getElementById('updated').textContent =
     'Stand ' + new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
@@ -393,6 +463,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
 render();
 loadWeather();
+applyStatus();
 const start = location.hash.slice(1);
 if (start) document.querySelector(`.tab[data-filter="${CSS.escape(start)}"]`)?.click();
 </script>
