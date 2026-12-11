@@ -75,7 +75,8 @@
     display: grid; gap: var(--gap);
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   }
-  .grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
+  .grid.wide { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 700px) { .grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .card {
     background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
@@ -176,7 +177,8 @@ const AREAS = [
     id: 'laterns', name: 'Laterns – Gapfohl', site: 'https://www.laterns.net/winter',
     wx: { lat: 47.262, lon: 9.712, ele: 1785, label: 'Gapfohl 1.785 m' },
     cams: [
-      { type: 'iframe', title: 'Laterns Live (feratel)', alt: 'Bergstation Gapfohl', src: 'https://webtv.feratel.com/webtv/?design=v5&cam=5002' }
+      { type: 'iframe', title: 'Gapfohl', alt: '1.500 m', src: 'https://webtv.feratel.com/webtv/?design=v5&cam=5002' },
+      { type: 'iframe', title: 'Sommerrodelbahn', alt: '1.210 m', src: 'https://webtv.feratel.com/webtv/?design=v5&cam=5003' }
     ],
     map: 'https://winter.intermaps.com/laterns'
   },
@@ -202,7 +204,8 @@ const AREAS = [
     id: 'sonnenkopf', name: 'Sonnenkopf – Klostertal', site: 'https://sonnenkopf.com/de/',
     wx: { lat: 47.12, lon: 10.04, ele: 1840, label: 'Bergstation 1.840 m' },
     cams: [
-      { type: 'iframe', title: 'Sonnenkopf Live (feratel)', alt: 'Bergstation 1.840 m', src: 'https://webtv.feratel.com/webtv/?design=v3&cam=5800' }
+      { type: 'iframe', title: 'Bergstation Sonnenkopf', alt: '1.840 m', src: 'https://webtv.feratel.com/webtv/?design=v5&cam=5800' },
+      { type: 'iframe', title: 'Bergstation Riedkopf', alt: '1.960 m', src: 'https://webtv.feratel.com/webtv/?design=v5&cam=5801' }
     ],
     map: 'https://winter.intermaps.com/sonnenkopf?zoomCalculationMode=fill'
   }
