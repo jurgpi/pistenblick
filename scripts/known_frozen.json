@@ -1,0 +1,5 @@
+{
+ "_info": "Webcams ohne Last-Modified-Header, deren aktuelles Bild nachweislich alt ist. Gilt nur, solange der Bild-Hash gleich bleibt; liefert die Kamera ein neues Bild, wird der Eintrag automatisch ignoriert. 'since' = Zeitstempel im Bild (UTC).",
+ "https://dm-oberdamuels.webcam-livestream.at/": {"hash": "acb1b7514c09c136", "since": "2026-12-03T11:58:01+00:00"},
+ "https://dm-walisgaden.webcam-livestream.at/": {"hash": "7f6bb83e16c31ee1", "since": "2026-11-23T12:40:00+00:00"}
+}

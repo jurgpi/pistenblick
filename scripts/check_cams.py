@@ -21,6 +21,13 @@ from datetime import datetime, timezone
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = "Mozilla/5.0 (compatible; pistenblick-status/1.0)"
 
+# Bekannte eingefrorene Bilder (Hash + Zeitstempel aus dem Bild), siehe known_frozen.json
+try:
+    with open(os.path.join(ROOT, "scripts", "known_frozen.json"), encoding="utf-8") as _f:
+        KNOWN_FROZEN = {k: v for k, v in json.load(_f).items() if not k.startswith("_")}
+except FileNotFoundError:
+    KNOWN_FROZEN = {}
+
 
 def now_iso():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -71,6 +78,9 @@ def check(url, prev):
             changed = None
     if not changed:
         changed = prev.get("changed") if prev.get("hash") == digest and prev.get("changed") else checked
+        seed = KNOWN_FROZEN.get(url)
+        if seed and seed.get("hash") == digest and seed.get("since", "9") < changed:
+            changed = seed["since"]
     return {"ok": True, "changed": changed, "checked": checked, "hash": digest}
 
 
