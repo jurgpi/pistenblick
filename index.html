@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pistenblick · Laterns · Damüls · Sonnenkopf</title>
+<meta name="description" content="Inoffizielle Übersicht: Webcams, Wetter und Skimaps von Laterns, Damüls und Sonnenkopf.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0f1720">
+<style>
+  :root {
+    --bg: #0f1720;
+    --surface: #18222e;
+    --surface-2: #213040;
+    --line: #2c3c4e;
+    --text: #e8eef5;
+    --muted: #93a4b8;
+    --accent: #7cc4ff;
+    --radius: 14px;
+    --gap: clamp(12px, 2vw, 20px);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 120px; }
+  body {
+    margin: 0;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(15, 23, 32, .92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 10px max(var(--gap), env(safe-area-inset-left)) 0;
+  }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    max-width: 1600px; margin: 0 auto;
+  }
+  h1 { font-size: clamp(1.05rem, 2.4vw, 1.4rem); margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+  button, .btn {
+    font: inherit; font-size: .9rem; color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px; min-height: 40px;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  button:hover, .btn:hover { border-color: var(--accent); }
+  button:focus-visible, .btn:focus-visible, .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  nav {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    max-width: 1600px; margin: 10px auto 0; padding-bottom: 10px;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: none; font-size: .95rem; padding: 8px 16px; min-height: 40px;
+    border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+  }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #08131d; font-weight: 600; }
+
+  main { max-width: 1600px; margin: 0 auto; padding: var(--gap) max(var(--gap), env(safe-area-inset-left)) 48px; }
+  section { margin-bottom: clamp(28px, 5vw, 48px); }
+  section[hidden] { display: none; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 14px; }
+  h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.7rem); letter-spacing: -.015em; }
+  .sec-head a { font-size: .9rem; }
+  h3 { font-size: 1.05rem; margin: 26px 0 12px; color: var(--muted); font-weight: 600; }
+
+  .grid {
+    display: grid; gap: var(--gap);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  }
+  .grid.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .media { position: relative; aspect-ratio: 16 / 9; background: #0a1118; }
+  .media img, .media iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .media img { object-fit: cover; cursor: zoom-in; }
+  .media .err {
+    position: absolute; inset: 0; display: none; place-items: center;
+    color: var(--muted); font-size: .9rem; text-align: center; padding: 16px;
+  }
+  .media.failed .err { display: grid; }
+  .media.failed img { display: none; }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; }
+  .meta strong { font-weight: 600; font-size: .98rem; }
+  .meta span { color: var(--muted); font-size: .85rem; }
+  .meta a { font-size: .85rem; white-space: nowrap; }
+  .tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+
+  .map { height: clamp(400px, 70vh, 900px); position: relative; }
+  .map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .map-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; flex-wrap: wrap; }
+
+  .wx {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 24px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: var(--gap);
+  }
+  .wx-now { display: flex; align-items: center; gap: 14px; }
+  .wx-ico { font-size: 2.4rem; line-height: 1; width: 1.2em; text-align: center; }
+  .wx-temp { font-size: 2rem; font-weight: 650; letter-spacing: -.02em; line-height: 1; }
+  .wx-desc { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+  .wx-days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .wx-day { background: var(--surface-2); border-radius: 10px; padding: 8px 6px; text-align: center; font-size: .85rem; }
+  .wx-day b { display: block; font-weight: 600; }
+  .wx-day .i { font-size: 1.4rem; line-height: 1.4; }
+  .wx-day .t { white-space: nowrap; }
+  .wx-day .s { color: var(--accent); white-space: nowrap; }
+  .wx-day .lo { color: var(--muted); }
+  .wx-msg { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
+  @media (max-width: 700px) { .wx { grid-template-columns: minmax(0, 1fr); } }
+
+  .lightbox {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.92);
+    display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px;
+  }
+  .lightbox.open { display: flex; }
+  #lbSlot { display: contents; }
+  .lightbox img { max-width: 100%; max-height: calc(100% - 50px); object-fit: contain; border-radius: 8px; }
+  .lightbox p { color: var(--text); margin: 12px 0 0; }
+  .lightbox button { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; }
+
+  footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 0 16px 32px; }
+
+  @media (max-width: 600px) {
+    .status .time { display: none; }
+    .map { height: max(400px, 60vh); }
+    .meta { padding: 9px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Pistenblick</h1>
+    <div class="status">
+      <span class="time" id="updated"></span>
+      <button id="refresh" type="button" aria-label="Bilder aktualisieren">↻ Aktualisieren</button>
+    </div>
+  </div>
+  <nav role="tablist" aria-label="Skigebiet wählen">
+    <button class="tab" role="tab" data-filter="all" aria-selected="true">Alle</button>
+    <button class="tab" role="tab" data-filter="laterns" aria-selected="false">Laterns</button>
+    <button class="tab" role="tab" data-filter="damuels" aria-selected="false">Damüls</button>
+    <button class="tab" role="tab" data-filter="sonnenkopf" aria-selected="false">Sonnenkopf</button>
+  </nav>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  Inoffizielle Übersicht, kein Angebot der Bergbahnen oder Tourismusverbände.<br>
+  Bilder und Karten stammen von den Seilbahnen und Tourismusbüros und von feratel, foto-webcam.eu und Intermaps.
+  Wetter: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Modellwerte für die Höhe der Bergstation).
+  Bilder und Wetter werden alle 5 Minuten neu geladen.
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Webcam-Bild groß">
+  <button type="button" id="lbClose">✕ Schließen</button>
+  <div id="lbSlot"></div>
+  <p id="lbCap"></p>
+</div>
+
+<script>
+const AREAS = [
+  {
+    id: 'laterns', name: 'Laterns – Gapfohl', site: 'https://www.laterns.net/winter',
+    wx: { lat: 47.262, lon: 9.712, ele: 1785, label: 'Gapfohl 1.785 m' },
+    cams: [
+      { type: 'iframe', title: 'Laterns Live (feratel)', alt: 'Bergstation Gapfohl', src: 'https://webtv.feratel.com/webtv/?design=v5&cam=5002' }
+    ],
+    map: 'https://winter.intermaps.com/laterns'
+  },
+  {
+    id: 'damuels', name: 'Damüls', site: 'https://www.damuels.at/de/livecams.html',
+    wx: { lat: 47.2803, lon: 9.8917, ele: 1825, label: 'Uga Berg 1.825 m' },
+    cams: [
+      { type: 'img', title: 'Uga Berg', alt: '1.825 m', src: 'https://webcams.damuels-mellau.at/Uga/uga.jpg',
+        extra: { label: '360° Panorama', href: 'https://damuels.it-wms.com/wmspanoviewer.php?lang=de' } },
+      { type: 'img', title: 'Hasenbühel', alt: '1.900 m', src: 'https://www.foto-webcam.eu/webcam/hasenbuehel/current/1920.jpg',
+        extra: { label: 'Archiv', href: 'https://www.foto-webcam.eu/webcam/hasenbuehel/' } },
+      { type: 'img', title: 'Herte', alt: '1.573 m', src: 'https://webcams.damuels-mellau.at/webcam_damuels_herte/herte1.jpg' },
+      { type: 'img', title: 'Alpenstern Panoramahotel', alt: '1.610 m', src: 'https://webcam.hotel-alpenstern.at/' },
+      { type: 'img', title: 'Oberdamülser Bahn', alt: '1.458 m', src: 'https://dm-oberdamuels.webcam-livestream.at/' },
+      { type: 'img', title: 'Talstation Sunnegg', alt: '1.440 m', src: 'https://dm-walisgaden.webcam-livestream.at/' },
+      { type: 'img', title: 'Hotel Alpenblume', alt: '1.403 m', src: 'https://www.foto-webcam.eu/webcam/damuels/current/1600.jpg',
+        extra: { label: 'Archiv', href: 'https://www.foto-webcam.eu/webcam/damuels/' } },
+      { type: 'img', title: 'Feriendorf Walserland', alt: '1.340 m', src: 'http://walserland.wauld.at/livecam/walserland.jpg' }
+    ],
+    map: 'https://winter.intermaps.com/damuels_mellau_faschina?lang=de&ctrlZoom=true&zoomCalculationMode=fit'
+  },
+  {
+    id: 'sonnenkopf', name: 'Sonnenkopf – Klostertal', site: 'https://sonnenkopf.com/de/',
+    wx: { lat: 47.12, lon: 10.04, ele: 1840, label: 'Bergstation 1.840 m' },
+    cams: [
+      { type: 'iframe', title: 'Sonnenkopf Live (feratel)', alt: 'Bergstation 1.840 m', src: 'https://webtv.feratel.com/webtv/?design=v3&cam=5800' }
+    ],
+    map: 'https://winter.intermaps.com/sonnenkopf?zoomCalculationMode=fill'
+  }
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bust = (url, t) => url + (url.includes('?') ? '&' : '?') + 't=' + t;
+
+function render() {
+  const t = Date.now();
+  document.getElementById('main').innerHTML = AREAS.map(a => {
+    const live = a.cams.filter(c => c.type === 'iframe');
+    const imgs = a.cams.filter(c => c.type === 'img');
+    const card = c => `
+      <article class="card">
+        <div class="media">
+          ${c.type === 'iframe'
+            ? `<iframe src="${esc(c.src)}" title="${esc(c.title)}" loading="lazy" allowfullscreen allow="autoplay; fullscreen"></iframe>`
+            : `<img data-src="${esc(c.src)}" src="${esc(bust(c.src, t))}" alt="Webcam ${esc(c.title)}" loading="lazy" decoding="async">
+               <div class="err">Bild derzeit nicht verfügbar</div>`}
+        </div>
+        <div class="meta">
+          <div>${c.type === 'iframe' ? '<div class="tag">Live-Player</div>' : ''}<strong>${esc(c.title)}</strong> <span>${esc(c.alt)}</span></div>
+          ${c.extra ? `<a href="${esc(c.extra.href)}" target="_blank" rel="noopener">${esc(c.extra.label)} ↗</a>` : ''}
+        </div>
+      </article>`;
+    return `
+      <section id="${a.id}" data-area="${a.id}">
+        <div class="sec-head">
+          <h2>${esc(a.name)}</h2>
+          <a href="${esc(a.site)}" target="_blank" rel="noopener">Offizielle Seite ↗</a>
+        </div>
+        <div class="wx" id="wx-${a.id}" aria-live="polite"><div class="wx-msg">Wetter wird geladen …</div></div>
+        ${live.length ? `<div class="grid wide">${live.map(card).join('')}</div>` : ''}
+        ${imgs.length ? `<div class="grid" ${live.length ? 'style="margin-top:var(--gap)"' : ''}>${imgs.map(card).join('')}</div>` : ''}
+        <h3>Skimap</h3>
+        <div class="card">
+          <div class="map"><iframe src="${esc(a.map)}" title="Skimap ${esc(a.name)}" loading="lazy" allowfullscreen></iframe></div>
+          <div class="map-foot">
+            <span class="meta" style="padding:0"><span>Interaktive Karte mit Lift- und Pistenstatus</span></span>
+            <a class="btn" href="${esc(a.map)}" target="_blank" rel="noopener">Vollbild öffnen ↗</a>
+          </div>
+        </div>
+      </section>`;
+  }).join('');
+
+  document.querySelectorAll('.media img').forEach(img => {
+    img.addEventListener('error', () => img.parentElement.classList.add('failed'));
+    img.addEventListener('load', () => img.parentElement.classList.remove('failed'));
+    img.addEventListener('click', () => openLightbox(img));
+  });
+  stamp();
+}
+
+function refreshImages() {
+  const t = Date.now();
+  document.querySelectorAll('.media img').forEach(img => {
+    img.parentElement.classList.remove('failed');
+    img.src = bust(img.dataset.src, t);
+  });
+  loadWeather();
+  stamp();
+}
+
+// Wetter (Open-Meteo, Modellwerte für die Bergstation)
+const WMO = c =>
+  c === 0 ? ['☀', 'Sonnig'] :
+  c <= 2  ? ['⛅', 'Leicht bewölkt'] :
+  c === 3 ? ['☁', 'Bedeckt'] :
+  c <= 48 ? ['🌫', 'Nebel'] :
+  c <= 57 ? ['🌦', 'Nieselregen'] :
+  c <= 67 ? ['🌧', 'Regen'] :
+  c <= 77 ? ['❄', 'Schneefall'] :
+  c <= 82 ? ['🌦', 'Regenschauer'] :
+  c <= 86 ? ['🌨', 'Schneeschauer'] : ['⛈', 'Gewitter'];
+const fmt = n => Math.round(n).toLocaleString('de-AT');
+const dayName = (iso, i) => i === 0 ? 'Heute' : i === 1 ? 'Morgen'
+  : new Date(iso + 'T12:00').toLocaleDateString('de-AT', { weekday: 'short' });
+
+async function loadWeather() {
+  const p = k => AREAS.map(a => a.wx[k]).join(',');
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p('lat') + '&longitude=' + p('lon') +
+    '&elevation=' + p('ele') +
+    '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max' +
+    '&timezone=Europe%2FVienna&forecast_days=4';
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    AREAS.forEach((a, i) => {
+      const el = document.getElementById('wx-' + a.id);
+      if (el) el.innerHTML = weatherHtml(a, Array.isArray(data) ? data[i] : data);
+    });
+  } catch (e) {
+    AREAS.forEach(a => {
+      const el = document.getElementById('wx-' + a.id);
+      if (el) el.innerHTML = '<div class="wx-msg">Wetter derzeit nicht verfügbar.</div>';
+    });
+  }
+}
+
+function weatherHtml(a, w) {
+  const c = w.current, d = w.daily;
+  const [ico, txt] = WMO(c.weather_code);
+  const days = d.time.map((t, i) => {
+    const [di, dt] = WMO(d.weather_code[i]);
+    const snow = d.snowfall_sum[i];
+    return `<div class="wx-day" title="${esc(dt)}">
+      <b>${esc(dayName(t, i))}</b>
+      <div class="i" aria-label="${esc(dt)}">${di}</div>
+      <div class="t">${fmt(d.temperature_2m_max[i])}° <span class="lo">/ ${fmt(d.temperature_2m_min[i])}°</span></div>
+      <div class="s">${snow >= 0.5 ? '❄ ' + fmt(snow) + ' cm' : '&nbsp;'}</div>
+    </div>`;
+  }).join('');
+  return `
+    <div class="wx-now">
+      <div class="wx-ico" aria-hidden="true">${ico}</div>
+      <div>
+        <div class="wx-temp">${fmt(c.temperature_2m)} °C</div>
+        <div class="wx-desc">${esc(txt)} · gefühlt ${fmt(c.apparent_temperature)}°<br>
+          Wind ${fmt(c.wind_speed_10m)} km/h, Böen ${fmt(c.wind_gusts_10m)} km/h<br>${esc(a.wx.label)}</div>
+      </div>
+    </div>
+    <div class="wx-days">${days}</div>`;
+}
+
+function stamp() {
+  document.getElementById('updated').textContent =
+    'Stand ' + new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Tabs / Filter
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+  const f = tab.dataset.filter;
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t === tab));
+  document.querySelectorAll('section[data-area]').forEach(s => { s.hidden = f !== 'all' && s.dataset.area !== f; });
+  history.replaceState(null, '', f === 'all' ? location.pathname : '#' + f);
+  window.scrollTo({ top: 0 });
+}));
+
+// Lightbox
+const lb = document.getElementById('lightbox');
+function openLightbox(img) {
+  const big = new Image();
+  big.src = img.src;
+  big.alt = img.alt;
+  document.getElementById('lbSlot').replaceChildren(big);
+  document.getElementById('lbCap').textContent = img.alt.replace('Webcam ', '');
+  lb.classList.add('open');
+  document.getElementById('lbClose').focus();
+}
+const closeLb = () => lb.classList.remove('open');
+lb.addEventListener('click', closeLb);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+
+document.getElementById('refresh').addEventListener('click', refreshImages);
+setInterval(refreshImages, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshImages(); });
+
+render();
+loadWeather();
+const start = location.hash.slice(1);
+if (start) document.querySelector(`.tab[data-filter="${CSS.escape(start)}"]`)?.click();
+</script>
+</body>
+</html>
