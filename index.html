@@ -390,10 +390,15 @@ async function applyStatus() {
     if (!r.ok) return;
     st = await r.json();
   } catch { return; }            // lokal ohne status.json: alles anzeigen
+  // Alter ab der letzten Prüfung messen: GitHub startet geplante Läufe oft Stunden zu spät,
+  // dazwischen wäre sonst jede Kamera ohne Serverdatum "veraltet".
+  const ref = Date.parse(st.generated) || Date.now();
   document.querySelectorAll('.media img').forEach(img => {
     const s = st.cams && st.cams[img.dataset.src];
     const card = img.closest('.card');
-    const stale = !!(s && s.changed && Date.now() - Date.parse(s.changed) > STALE_HOURS * 3600e3);
+    // ok === false: die Prüfung kam nicht durch – das Alter ist dann unbekannt,
+    // echte Ausfälle erkennt der Browser selbst (onerror)
+    const stale = !!(s && s.ok !== false && s.changed && ref - Date.parse(s.changed) > STALE_HOURS * 3600e3);
     card.classList.toggle('stale', stale);
     card.querySelector('.since')?.remove();
     if (stale) {
