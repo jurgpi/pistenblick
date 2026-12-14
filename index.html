@@ -80,6 +80,16 @@
   }
   .grid.wide { grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 700px) { .grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Handy quer: Kopfzeile einzeilig, eine Kamera pro Zeile, so breit,
+     dass das 16:9-Bild unter der Kopfzeile noch ganz auf den Schirm passt */
+  @media (orientation: landscape) and (max-height: 500px) {
+    header { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; }
+    .top { display: contents; }
+    nav { order: 1; flex: 1; min-width: 0; margin: 0; padding-bottom: 0; }
+    .status { order: 2; }
+    .grid, .grid.wide { grid-template-columns: minmax(0, 1fr); }
+    .grid > .card { width: 100%; max-width: calc((100dvh - 64px) * 16 / 9); justify-self: center; }
+  }
   .card {
     background: var(--surface); border: 1px solid var(--line);
     border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
@@ -119,6 +129,11 @@
   .wx-day .t { white-space: nowrap; }
   .wx-day .s { color: var(--accent); white-space: nowrap; }
   .wx-day .lo { color: var(--muted); }
+  /* schmale Handys: Tiefstwert in eigene Zeile, sonst wird z. B. "-12° / -15°" abgeschnitten */
+  @media (max-width: 480px) { .wx-day .lo { display: block; } }
+  /* der feratel-Player blendet die Temperatur erst ab ~356 px Breite ein:
+     auf schmalen Handys (375 px) deshalb weniger Seitenrand */
+  @media (max-width: 400px) { main { padding-left: 8px; padding-right: 8px; } }
   .wx-msg { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
   @media (max-width: 700px) { .wx { grid-template-columns: minmax(0, 1fr); } }
 
