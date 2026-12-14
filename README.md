@@ -6,7 +6,7 @@ Responsiv für Desktop, Tablet und Handy.
 
 ## Inhalt
 - Je zwei Live-Player (feratel) für Laterns und Sonnenkopf
-- 16 Webcam-Standbilder aus Damüls, Mellau und Faschina, alle 5 Minuten neu geladen, mit Vollbild-Ansicht
+- 18 Webcam-Standbilder aus Damüls, Mellau und Faschina, alle 5 Minuten neu geladen, mit Vollbild-Ansicht
 - Wetter je Bergstation (aktuell + 4 Tage, inkl. Neuschnee) über [Open-Meteo](https://open-meteo.com/)
 - Interaktive Skimaps (Intermaps)
 - Eingefrorene Webcams (seit über 24 Std. kein neues Bild) werden automatisch ausgeblendet
