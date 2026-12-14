@@ -81,7 +81,8 @@
   .grid.wide { grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 700px) { .grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   /* Handy quer: Kopfzeile einzeilig, eine Kamera pro Zeile in voller Breite */
-  @media (orientation: landscape) and (max-height: 500px) {
+  /* hover: none = Touchgerät, damit niedrige Desktop-Fenster nicht betroffen sind */
+  @media (orientation: landscape) and (max-height: 500px) and (hover: none) {
     header { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; }
     .top { display: contents; }
     nav { order: 1; flex: 1; min-width: 0; margin: 0; padding-bottom: 0; }
@@ -109,6 +110,10 @@
   .tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
 
   .map { height: clamp(400px, 70vh, 900px); position: relative; }
+  /* Handy quer: Skimap niedriger als der Schirm, sonst fängt die Karte jedes Wischen ab */
+  @media (orientation: landscape) and (max-height: 500px) and (hover: none) {
+    .map { height: max(220px, calc(100dvh - 110px)); }
+  }
   .map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .map-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; flex-wrap: wrap; }
 
@@ -129,10 +134,14 @@
   .wx-day .s { color: var(--accent); white-space: nowrap; }
   .wx-day .lo { color: var(--muted); }
   /* schmale Handys: Tiefstwert in eigene Zeile, sonst wird z. B. "-12° / -15°" abgeschnitten */
-  @media (max-width: 480px) { .wx-day .lo { display: block; } }
+  @media (max-width: 480px) { .wx-day .lo { display: block; } .wx-day .lo .sep { display: none; } }
   /* der feratel-Player blendet die Temperatur erst ab ~356 px Breite ein:
-     auf schmalen Handys (375 px) deshalb weniger Seitenrand */
-  @media (max-width: 400px) { main { padding-left: 8px; padding-right: 8px; } }
+     auf schmalen Handys weniger Seitenrand, Live-Player randlos (360 px → 360 px Player) */
+  @media (max-width: 400px) {
+    main { padding-left: 8px; padding-right: 8px; }
+    .grid.wide { margin-left: -8px; margin-right: -8px; }
+    .grid.wide .card { border-radius: 0; border-left: 0; border-right: 0; }
+  }
   .wx-msg { grid-column: 1 / -1; color: var(--muted); font-size: .9rem; }
   @media (max-width: 700px) { .wx { grid-template-columns: minmax(0, 1fr); } }
 
@@ -230,9 +239,10 @@ const AREAS = [
       { group: 'Mellau', type: 'img', title: 'Gipfelbahn Süd', alt: '1.924 m', src: 'https://bbm-gipfelsued.webcam-livestream.at/' },
       { group: 'Mellau', type: 'img', title: 'Gipfelbahn Nord', alt: '1.924 m', src: 'https://bbm-gipfelnord.webcam-livestream.at/image.jpg' },
       { group: 'Mellau', type: 'img', title: 'Bergstation Wildguntenbahn', alt: '1.704 m', src: 'https://bbm-wildgunten.webcam-livestream.at/wildgunten.jpg' },
-      // Standbilder der Livestreams mellau.webcam-livestream.at und rossstelle.webcam-livestream.at (minütlich aktualisiert)
-      { group: 'Mellau', type: 'img', title: 'Rossstelle Berg', alt: '1.400 m', src: 'https://stream1.prod.webcam-livestream.at/memfs/7e1e8d2e-7984-458a-bcb2-c082f4dc3a8b.jpg' },
-      { group: 'Mellau', type: 'img', title: 'Panorama Rossstelle', alt: '1.400 m', src: 'https://stream1.prod.webcam-livestream.at/memfs/dc8f02dc-403d-4d8a-9805-f84f76a88cf9.jpg' },
+      // Standbilder (minütlich) der Livestreams; die memfs-Adresse kann sich ändern. stream: Player, aus dessen
+      // config.js (thumbnail) check_cams.py die aktuelle Adresse liest und über status.json weitergibt.
+      { group: 'Mellau', type: 'img', title: 'Rossstelle Berg', alt: '1.400 m', src: 'https://stream1.prod.webcam-livestream.at/memfs/7e1e8d2e-7984-458a-bcb2-c082f4dc3a8b.jpg', stream: 'https://mellau.webcam-livestream.at/' },
+      { group: 'Mellau', type: 'img', title: 'Panorama Rossstelle', alt: '1.400 m', src: 'https://stream1.prod.webcam-livestream.at/memfs/dc8f02dc-403d-4d8a-9805-f84f76a88cf9.jpg', stream: 'https://rossstelle.webcam-livestream.at/' },
       { group: 'Faschina', type: 'img', title: 'Glatthornbahn', alt: '1.945 m', src: 'https://livecam.seilbahnenfaschina.konzett.info/cam4.jpg' },
       { group: 'Faschina', type: 'img', title: 'Am Hahnenkopf', alt: '1.776 m', src: 'https://livecam.seilbahnenfaschina.konzett.info/cam1.jpg' },
       { group: 'Faschina', type: 'img', title: 'Faschinapass', alt: '1.489 m', src: 'https://livecam.seilbahnenfaschina.konzett.info/cam2.jpg' },
@@ -323,7 +333,7 @@ function render() {
 function refreshImages() {
   const t = Date.now();
   document.querySelectorAll('.media img').forEach(img => {
-    img.src = bust(img.dataset.src, t);   // 'failed' entfernt erst der load-Handler
+    img.src = bust(img.dataset.live || img.dataset.src, t);   // 'failed' entfernt erst der load-Handler
   });
   loadWeather();
   applyStatus();
@@ -377,7 +387,7 @@ function weatherHtml(a, w) {
     return `<div class="wx-day" title="${esc(dt)}">
       <b>${esc(dayName(t, i))}</b>
       <div class="i" aria-label="${esc(dt)}">${di}</div>
-      <div class="t">${fmt(d.temperature_2m_max[i])}° <span class="lo">/ ${fmt(d.temperature_2m_min[i])}°</span></div>
+      <div class="t">${fmt(d.temperature_2m_max[i])}° <span class="lo"><span class="sep">/ </span>${fmt(d.temperature_2m_min[i])}°</span></div>
       <div class="s">${snow >= 0.5 ? '❄ ' + fmt(snow) + ' cm' : '&nbsp;'}</div>
     </div>`;
   }).join('');
@@ -395,6 +405,7 @@ function weatherHtml(a, w) {
 
 // Eingefrorene Kameras ausblenden (status.json kommt von der GitHub Action)
 const STALE_HOURS = 24;
+let checkOld = null;   // Zeitpunkt der letzten Prüfung, wenn diese zu lange her ist
 const ago = iso => {
   const h = (Date.now() - Date.parse(iso)) / 3600e3;
   return h < 48 ? `seit ${Math.round(h)} Std.` :
@@ -410,12 +421,23 @@ async function applyStatus() {
   // Alter ab der letzten Prüfung messen: GitHub startet geplante Läufe oft Stunden zu spät,
   // dazwischen wäre sonst jede Kamera ohne Serverdatum "veraltet".
   const ref = Date.parse(st.generated) || Date.now();
+  // Läuft die Prüfung gar nicht mehr (GitHub schaltet geplante Läufe nach 60 Tagen ohne
+  // Änderung ab), lässt sich nichts mehr erkennen: nichts ausblenden, aber darauf hinweisen.
+  checkOld = Date.now() - ref > 2 * STALE_HOURS * 3600e3 ? st.generated : null;
+  const H = STALE_HOURS * 3600e3;
   document.querySelectorAll('.media img').forEach(img => {
     const s = st.cams && st.cams[img.dataset.src];
     const card = img.closest('.card');
-    // ok === false: die Prüfung kam nicht durch – das Alter ist dann unbekannt,
-    // echte Ausfälle erkennt der Browser selbst (onerror)
-    const stale = !!(s && s.ok !== false && s.changed && ref - Date.parse(s.changed) > STALE_HOURS * 3600e3);
+    // Livestream-Standbild unter neuer Adresse (siehe stream: in AREAS)
+    if (s && s.url && s.url !== (img.dataset.live || img.dataset.src)) {
+      img.dataset.live = s.url;
+      img.src = bust(s.url, Date.now());
+    }
+    const age = s && s.changed ? ref - Date.parse(s.changed) : 0;
+    // ok === false: die Prüfung kam zuletzt nicht durch (z. B. Zeitüberschreitung bei GitHub).
+    // Echte Ausfälle erkennt der Browser selbst; als eingefroren gilt die Kamera dann erst,
+    // wenn auch das letzte erfolgreich geprüfte Bild über 3 × 24 Std. alt ist.
+    const stale = !checkOld && !!s && (s.ok !== false ? age > H : age > 3 * H);
     card.classList.toggle('stale', stale);
     card.querySelector('.since')?.remove();
     if (stale) {
@@ -442,14 +464,15 @@ function updateNotes() {
       if (card.classList.contains('stale')) stale.push(`${name} (${card.dataset.since})`);
       else if (img.parentElement.classList.contains('failed')) failed.push(name);
     });
-    note.hidden = !stale.length && !failed.length;
+    note.hidden = !stale.length && !failed.length && !checkOld;
     note.replaceChildren();
     if (note.hidden) return;
     const parts = [];
     if (stale.length) parts.push(`seit über ${STALE_HOURS} Std. kein neues Bild: ${stale.join(', ')}`);
     if (failed.length) parts.push(`derzeit nicht erreichbar: ${failed.join(', ')}`);
     const t = document.createElement('span');
-    t.textContent = 'Ausgeblendet – ' + parts.join('; ') + '.';
+    t.textContent = (parts.length ? 'Ausgeblendet – ' + parts.join('; ') + '. ' : '') +
+      (checkOld ? `Die Webcam-Prüfung läuft ${ago(checkOld)} nicht mehr – eingefrorene Kameras werden derzeit nicht erkannt.` : '');
     note.append(t);
     if (stale.length) {          // Eingefrorene lassen sich einblenden, nicht ladbare nicht
       const b = document.createElement('button');

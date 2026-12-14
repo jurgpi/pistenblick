@@ -42,8 +42,20 @@ def get(url, timeout=25):
 
 
 def cam_urls():
+    """[(src, stream)] aus index.html; stream ist '' außer bei Livestream-Standbildern."""
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    return re.findall(r"type: 'img'[^\n]*?src: '([^']+)'", html)
+    return re.findall(r"type: 'img'[^\n]*?src: '([^']+)'(?:, stream: '([^']+)')?", html)
+
+
+def stream_thumb(stream):
+    """Aktuelle Standbild-Adresse aus der config.js eines webcam-livestream-Players, sonst None."""
+    try:
+        _, body = get(stream.rstrip("/") + "/config.js", timeout=15)
+        m = re.search(r"thumbnail:\s*['\"]([^'\"]+)['\"]", body.decode("utf-8", "replace"))
+        return m.group(1) if m else None
+    except Exception as e:
+        print(f"config.js nicht lesbar ({e}): {stream}", file=sys.stderr)
+        return None
 
 
 def previous_state():
@@ -72,10 +84,21 @@ def previous_state():
         sys.exit(f"vorheriger Stand nicht ladbar ({e}), Abbruch ohne Veröffentlichung")
 
 
-def check(url, prev):
-    checked = now_iso()
+def fetch(url):
+    """Bild holen; bei Zeitüberschreitung o. Ä. ein zweiter Versuch mit längerer Wartezeit."""
     try:
-        headers, body = get(url)
+        return get(url)
+    except urllib.error.HTTPError:
+        raise
+    except Exception:
+        return get(url, timeout=45)
+
+
+def check(url, prev, stream=""):
+    checked = now_iso()
+    live = stream_thumb(stream) if stream else None
+    try:
+        headers, body = fetch(live or url)
         if not body or len(body) < 1000:
             raise ValueError(f"zu wenig Daten ({len(body)} Bytes)")
     except Exception as e:
@@ -97,12 +120,15 @@ def check(url, prev):
         seed = KNOWN_FROZEN.get(url)
         if seed and seed.get("hash") == digest and seed.get("since", "9") < changed:
             changed = seed["since"]
-    return {"ok": True, "changed": changed, "checked": checked, "hash": digest}
+    out = {"ok": True, "changed": changed, "checked": checked, "hash": digest}
+    if live and live != url:
+        out["url"] = live        # neue Adresse des Livestream-Standbilds, die Seite übernimmt sie
+    return out
 
 
 def main():
     prev = previous_state()
-    cams = {u: check(u, prev.get(u, {})) for u in cam_urls()}
+    cams = {u: check(u, prev.get(u, {}), s) for u, s in cam_urls()}
     out = {"generated": now_iso(), "cams": cams}
     with open(os.path.join(ROOT, "status.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
