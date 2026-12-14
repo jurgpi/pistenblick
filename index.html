@@ -80,15 +80,14 @@
   }
   .grid.wide { grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 700px) { .grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  /* Handy quer: Kopfzeile einzeilig, eine Kamera pro Zeile, so breit,
-     dass das 16:9-Bild unter der Kopfzeile noch ganz auf den Schirm passt */
+  /* Handy quer: Kopfzeile einzeilig, eine Kamera pro Zeile in voller Breite */
   @media (orientation: landscape) and (max-height: 500px) {
     header { display: flex; align-items: center; gap: 12px; padding-bottom: 8px; }
     .top { display: contents; }
     nav { order: 1; flex: 1; min-width: 0; margin: 0; padding-bottom: 0; }
     .status { order: 2; }
     .grid, .grid.wide { grid-template-columns: minmax(0, 1fr); }
-    .grid > .card { width: 100%; max-width: calc((100dvh - 64px) * 16 / 9); justify-self: center; }
+    main { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
   }
   .card {
     background: var(--surface); border: 1px solid var(--line);
