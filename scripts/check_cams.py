@@ -17,6 +17,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
@@ -52,7 +53,14 @@ def stream_thumb(stream):
     try:
         _, body = get(stream.rstrip("/") + "/config.js", timeout=15)
         m = re.search(r"thumbnail:\s*['\"]([^'\"]+)['\"]", body.decode("utf-8", "replace"))
-        return m.group(1) if m else None
+        if not m:
+            return None
+        # fremde Datei: nur https-Adressen des Anbieters übernehmen (urllib öffnet sonst auch file://)
+        u = urllib.parse.urlsplit(m.group(1))
+        if u.scheme != "https" or not (u.hostname or "").endswith(".webcam-livestream.at"):
+            print(f"unerwartete Standbild-Adresse in config.js ignoriert: {stream}", file=sys.stderr)
+            return None
+        return m.group(1)
     except Exception as e:
         print(f"config.js nicht lesbar ({e}): {stream}", file=sys.stderr)
         return None
@@ -96,13 +104,17 @@ def fetch(url):
 
 def check(url, prev, stream=""):
     checked = now_iso()
-    live = stream_thumb(stream) if stream else None
+    # ist config.js gerade nicht lesbar, gilt die zuletzt bekannte Adresse weiter
+    live = (stream_thumb(stream) or prev.get("url")) if stream else None
     try:
         headers, body = fetch(live or url)
         if not body or len(body) < 1000:
             raise ValueError(f"zu wenig Daten ({len(body)} Bytes)")
     except Exception as e:
         out = dict(prev)
+        # Zeitpunkt der letzten erfolgreichen Prüfung merken: nur bis dahin ist das Bildalter bekannt
+        if prev.get("ok") and prev.get("checked"):
+            out["lastOk"] = prev["checked"]
         out.update(ok=False, checked=checked, error=str(e)[:120])
         out.setdefault("changed", None)
         return out
