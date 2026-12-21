@@ -175,7 +175,14 @@
     .map { height: max(400px, 60vh); }
     .meta { padding: 9px 12px; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  #refresh .ico { display: inline-block; }
+  #refresh.busy { cursor: progress; }
+  #refresh.busy .ico { animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    #refresh.busy .ico { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -184,7 +191,7 @@
     <h1>Pistenblick</h1>
     <div class="status">
       <span class="time" id="updated"></span>
-      <button id="refresh" type="button" aria-label="Bilder aktualisieren">↻ Aktualisieren</button>
+      <button id="refresh" type="button" aria-label="Bilder und Live-Player aktualisieren"><span class="ico" aria-hidden="true">↻</span> <span class="lbl">Aktualisieren</span></button>
     </div>
   </div>
   <nav role="tablist" aria-label="Skigebiet wählen">
@@ -526,7 +533,34 @@ const closeLb = () => lb.classList.remove('open');
 lb.addEventListener('click', closeLb);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
 
-document.getElementById('refresh').addEventListener('click', refreshImages);
+// Button: zusätzlich die Live-Player neu laden (die automatische Aktualisierung lässt sie in Ruhe,
+// damit ein laufendes Video nicht unterbrochen wird) und sichtbar zeigen, dass etwas passiert.
+async function manualRefresh() {
+  const btn = document.getElementById('refresh');
+  const lbl = btn.querySelector('.lbl');
+  if (btn.classList.contains('busy')) return;
+  btn.classList.add('busy');
+  btn.setAttribute('aria-busy', 'true');
+  lbl.textContent = 'Lädt …';
+  document.querySelectorAll('.grid.wide iframe').forEach(f => { f.src = f.src; });
+  refreshImages();
+  // auf die sichtbaren Bilder und Player warten (höchstens 10 s, mindestens kurz, damit man es sieht)
+  const inView = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+  const loaded = el => new Promise(res => {
+    el.addEventListener('load', res, { once: true });
+    el.addEventListener('error', res, { once: true });
+  });
+  const els = [...document.querySelectorAll('.media img, .grid.wide iframe')].filter(inView);
+  await Promise.all([
+    Promise.race([Promise.all(els.map(loaded)), new Promise(r => setTimeout(r, 10000))]),
+    new Promise(r => setTimeout(r, 600)),
+  ]);
+  btn.classList.remove('busy');
+  btn.removeAttribute('aria-busy');
+  lbl.textContent = '✓ Aktualisiert';
+  setTimeout(() => { lbl.textContent = 'Aktualisieren'; }, 2000);
+}
+document.getElementById('refresh').addEventListener('click', manualRefresh);
 setInterval(refreshImages, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshImages(); });
 
